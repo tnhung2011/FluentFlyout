@@ -15,6 +15,8 @@ public static class MediaPlayerData
         public ImageSource? Icon { get; set; }
         public int ProcessId { get; set; }
     }
+    public static ImageSource? NullIcon { get; } = null;
+    
     // cache for media player info to avoid redundant process lookups
     private static readonly Dictionary<string, CachedMediaPlayerInfo> mediaPlayerCache = [];
 
@@ -127,8 +129,6 @@ public static class MediaPlayerData
     {
         try
         {
-            if (title == "System sounds") return null;
-
             // search in cache
             foreach (var item in mediaPlayerCache.Values)
             {

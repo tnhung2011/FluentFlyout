@@ -10,6 +10,7 @@ using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace FluentFlyoutWPF.ViewModels;
@@ -80,11 +81,14 @@ public partial class VolumeMixerViewModel : ObservableObject, IDisposable
 
     private void OnDefaultDeviceChanged(object? sender, DefaultDeviceChangedEventArgs e)
     {
+        if (e.DataFlow != DataFlow.Render || e.Role != Role.Multimedia)
+            return;
+
         Logger.Info("Default render device changed, reattaching volume mixer");
 
         System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
         {
-            AttachDevice(AudioDeviceMonitor.Instance.GetDeviceById(e.DeviceId));
+            AttachDevice(AudioDeviceMonitor.Instance.GetDefaultRenderDevice());
         });
     }
 
@@ -147,12 +151,14 @@ public partial class VolumeMixerViewModel : ObservableObject, IDisposable
                 if (sessionState == AudioSessionState.AudioSessionStateExpired) continue;
 
                 int pid = (int)session.GetProcessID;
-
-                string name = pid != 0 ? GetSessionDisplayName(session) : "System sounds";
-
-                if (name == "FluentFlyout") continue;
-
-                var icon = MediaPlayerData.GetAndCacheProcessIcon(pid, name);
+                var icon = MediaPlayerData.NullIcon;
+                string name;
+                if (pid != 0) {
+                    name = GetSessionDisplayName(session);
+                    icon = MediaPlayerData.GetAndCacheProcessIcon(pid, name);
+                } else {
+                    name = Application.Current.FindResource("SystemSounds").ToString();
+                }
                 Sessions.Add(new AudioSessionModel(session, name, pid, sessionState, icon));
             }
         }
